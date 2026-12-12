@@ -1,2 +1,903 @@
-# -yogak
-洋楽や通常生活の中での翻訳に優れているhtml
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lyric & Text Translator — 対訳・単語解説・ストック結合</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --highlight: rgba(56, 189, 248, 0.2);
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .status-bar {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .input-section {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .input-header label { font-weight: 600; font-size: 0.95rem; }
+
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    select, button, input[type="text"] {
+      background-color: var(--panel-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    select, button { cursor: pointer; }
+    select:focus, button:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    button:hover, select:hover { background-color: #475569; }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { background-color: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button.small-btn {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    #sourceText { min-height: 130px; }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+
+    .stats-bar strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .translation-container {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .translation-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: rgba(15, 23, 42, 0.6);
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .line-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .line-row:last-child { border-bottom: none; }
+    .line-row:hover { background-color: rgba(255, 255, 255, 0.03); }
+    .line-row.empty-line { padding: 8px 16px; background-color: rgba(15, 23, 42, 0.3); }
+
+    @media (max-width: 640px) {
+      .translation-header { display: none; }
+      .line-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+
+    .en-text { font-size: 1rem; font-weight: 500; word-break: break-word; }
+
+    .word-token {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 1px 2px;
+    }
+
+    .word-token:hover {
+      background-color: var(--highlight);
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .word-token.active {
+      background-color: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .ja-text { font-size: 0.95rem; color: #cbd5e1; }
+    .ja-text.loading { color: var(--muted); font-style: italic; font-size: 0.85rem; }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .side-card {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .side-card h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dict-word { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+    .dict-phonetic { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+
+    .dict-ja-meaning {
+      background-color: var(--bg);
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .dict-section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+
+    .dict-def { font-size: 0.85rem; color: #e2e8f0; margin-bottom: 6px; padding-left: 8px; }
+    .placeholder-msg { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 14px 8px; }
+
+    /* ストック＆結合エリア */
+    .stock-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stock-add-row input[type="text"] {
+      flex: 1;
+      background-color: var(--bg);
+      font-weight: 400;
+    }
+
+    .stock-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .stock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .stock-item {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stock-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stock-item-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stock-item-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .stock-item-preview {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      white-space: pre-line;
+      max-height: 4.5em;
+      overflow: hidden;
+    }
+
+    #memoArea {
+      min-height: 130px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .memo-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .memo-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>🌐 Lyric & Text Translator</h1>
+      <p>対訳表示・単語解説・翻訳ストック結合・右側メモ帳</p>
+    </div>
+    <div class="status-bar" id="statusBar">準備完了</div>
+  </header>
+
+  <main>
+    <section class="input-section">
+      <div class="input-header">
+        <label for="sourceText">テキスト / 歌詞を貼り付け</label>
+        <div class="controls">
+          <select id="langPair" onchange="handleLangChange()">
+            <option value="en|ja">英語 → 日本語</option>
+            <option value="ja|en">日本語 → 英語</option>
+          </select>
+          <button type="button" onclick="insertSample()">サンプルを入力</button>
+          <button type="button" onclick="speakSource()">🔊 読み上げ</button>
+          <button type="button" onclick="clearAll()">クリア</button>
+          <button type="button" onclick="copyResult()">対訳をコピー</button>
+          <button type="button" class="primary" id="translateBtn" onclick="startTranslate()">翻訳する</button>
+        </div>
+      </div>
+
+      <textarea id="sourceText" placeholder="ここに歌詞や文章を貼り付けて「翻訳する」を押してください..." oninput="updateStats()"></textarea>
+
+      <div class="stats-bar" id="statsBar">
+        <span>文字数: <strong id="charCount">0</strong></span>
+        <span>単語数: <strong id="wordCount">0</strong></span>
+        <span>行数: <strong id="lineCount">0</strong></span>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="translation-container">
+        <div class="translation-header">
+          <div id="leftColLabel">SOURCE (単語をクリックで解説)</div>
+          <div id="rightColLabel">TRANSLATION (翻訳結果)</div>
+        </div>
+        <div class="line-list" id="lineList">
+          <div class="placeholder-msg">上のボックスに英文を入れて「翻訳する」を押すと、ここに1行ずつ対訳が表示されます。</div>
+        </div>
+      </div>
+
+      <aside class="right-column">
+        <!-- 翻訳ストック・結合カード -->
+        <div class="side-card">
+          <h2>
+            <span>📌 翻訳ストック・結合</span>
+            <span id="stockCountBadge" style="color: var(--accent); font-size: 0.85rem;">0件</span>
+          </h2>
+          <div class="stock-add-row">
+            <input type="text" id="sectionLabel" placeholder="パート名 (例: Verse 1 / サビ)" />
+            <button type="button" class="primary" onclick="addCurrentToStock()">＋ ストックに追加</button>
+          </div>
+          <div class="stock-actions">
+            <button type="button" onclick="copyCombinedStock()">🔗 すべて結合してコピー</button>
+            <button type="button" onclick="loadCombinedToView()">📺 結合結果を画面表示</button>
+            <button type="button" onclick="clearAllStock()">全消去</button>
+          </div>
+          <div class="stock-list" id="stockList">
+            <div class="placeholder-msg">翻訳したあと「＋ ストックに追加」を押すと、ここに保存してあとで1つにつなげられます。</div>
+          </div>
+        </div>
+
+        <!-- 単語解説カード -->
+        <div class="side-card">
+          <h2>📖 単語・フレーズ解説</h2>
+          <div id="dictContent">
+            <div class="placeholder-msg">左側の英単語をクリックすると、意味や発音記号が表示されます。</div>
+          </div>
+        </div>
+
+        <!-- 右側メモ帳カード -->
+        <div class="side-card">
+          <h2>📝 右側メモ帳</h2>
+          <textarea id="memoArea" placeholder="訳注、気になった表現、歌詞の感想などを自由にメモできます..." oninput="saveMemo()"></textarea>
+          <div class="memo-footer">
+            <span class="memo-hint" id="memoStatus">自動保存オン</span>
+            <button type="button" onclick="clearMemo()">メモを消去</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const MEMO_STORAGE_KEY = "lyric_translator_memo_v1";
+    const STOCK_STORAGE_KEY = "lyric_translator_stock_v1";
+    const translationCache = new Map();
+    const dictCache = new Map();
+    let stockedChunks = [];
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedMemo = localStorage.getItem(MEMO_STORAGE_KEY);
+      if (savedMemo !== null) {
+        document.getElementById("memoArea").value = savedMemo;
+      }
+
+      try {
+        const savedStock = localStorage.getItem(STOCK_STORAGE_KEY);
+        if (savedStock) {
+          stockedChunks = JSON.parse(savedStock);
+        }
+      } catch (e) {
+        stockedChunks = [];
+      }
+
+      renderStockList();
+      updateColLabels();
+      updateStats();
+    });
+
+    function setStatus(msg) {
+      document.getElementById("statusBar").textContent = msg;
+    }
+
+    function getLangPair() {
+      return document.getElementById("langPair").value;
+    }
+
+    function updateColLabels() {
+      const pair = getLangPair();
+      const left = document.getElementById("leftColLabel");
+      const right = document.getElementById("rightColLabel");
+      if (pair === "en|ja") {
+        left.textContent = "ENGLISH (単語をクリックで解説)";
+        right.textContent = "JAPANESE (日本語訳)";
+      } else {
+        left.textContent = "JAPANESE (原文)";
+        right.textContent = "ENGLISH (英訳)";
+      }
+    }
+
+    function updateStats() {
+      const text = document.getElementById("sourceText").value;
+      const charCount = text.replace(/\r/g, "").length;
+      const trimmed = text.trim();
+      const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
+      const lineCount = text.length === 0 ? 0 : text.split(/\r?\n/).length;
+
+      document.getElementById("charCount").textContent = charCount;
+      document.getElementById("wordCount").textContent = wordCount;
+      document.getElementById("lineCount").textContent = lineCount;
+    }
+
+    function handleLangChange() {
+      updateColLabels();
+      setStatus(getLangPair() === "en|ja" ? "英語 → 日本語に切り替えました" : "日本語 → 英語に切り替えました");
+    }
+
+    function insertSample() {
+      const pair = getLangPair();
+      if (pair === "en|ja") {
+        document.getElementById("sourceText").value =
+`I wake up to the sound of rain against my windowpane
+Chasing shadows of a dream I can't quite explain
+Every step I take feels heavy on this empty street
+Searching for a melody to make my heart complete`;
+      } else {
+        document.getElementById("sourceText").value =
+`窓を打つ雨音で目を覚ます
+うまく説明できない夢の影を追いかけて
+踏み出す一歩ごとに足取りが重くなる`;
+      }
+      updateStats();
+      setStatus("サンプルを入力しました");
+    }
+
+    function speakSource() {
+      const text = document.getElementById("sourceText").value.trim();
+      if (!text) {
+        setStatus("読み上げるテキストがありません");
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        setStatus("このブラウザは読み上げに非対応です");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = getLangPair() === "en|ja" ? "en-US" : "ja-JP";
+      window.speechSynthesis.speak(utter);
+      setStatus("読み上げ中...");
+    }
+
+    function clearAll() {
+      document.getElementById("sourceText").value = "";
+      document.getElementById("lineList").innerHTML =
+        '<div class="placeholder-msg">上のボックスに英文を入れて「翻訳する」を押すと、ここに1行ずつ対訳が表示されます。</div>';
+      document.getElementById("dictContent").innerHTML =
+        '<div class="placeholder-msg">左側の英単語をクリックすると、意味や発音記号が表示されます。</div>';
+      updateStats();
+      setStatus("クリアしました");
+    }
+
+    async function copyResult() {
+      const rows = document.querySelectorAll(".line-row:not(.empty-line)");
+      if (rows.length === 0) {
+        setStatus("コピーする結果がありません");
+        return;
+      }
+      const text = Array.from(rows).map(r => {
+        const left = r.querySelector(".en-text").innerText.trim();
+        const right = r.querySelector(".ja-text").innerText.trim();
+        return left + "\n" + right;
+      }).join("\n\n");
+
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("対訳をコピーしました！");
+      } catch (e) {
+        setStatus("コピーに失敗しました");
+      }
+    }
+
+    // --- ストック＆結合モードの処理 ---
+    function saveStockToStorage() {
+      localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(stockedChunks));
+    }
+
+    function addCurrentToStock() {
+      const rows = document.querySelectorAll(".line-row:not(.empty-line)");
+      if (rows.length === 0) {
+        setStatus("先に翻訳を実行してからストックに追加してください");
+        return;
+      }
+
+      const labelInput = document.getElementById("sectionLabel");
+      const title = labelInput.value.trim() || ("パート " + (stockedChunks.length + 1));
+
+      const pairs = Array.from(rows).map(r => ({
+        left: r.querySelector(".en-text").innerText.trim(),
+        right: r.querySelector(".ja-text").innerText.trim()
+      }));
+
+      stockedChunks.push({
+        id: Date.now(),
+        title,
+        pairs
+      });
+
+      saveStockToStorage();
+      renderStockList();
+      labelInput.value = "";
+      setStatus("「" + title + "」をストックに保存しました");
+    }
+
+    function renderStockList() {
+      const listEl = document.getElementById("stockList");
+      const badge = document.getElementById("stockCountBadge");
+      badge.textContent = stockedChunks.length + "件";
+
+      if (stockedChunks.length === 0) {
+        listEl.innerHTML = '<div class="placeholder-msg">翻訳したあと「＋ ストックに追加」を押すと、ここに保存してあとで1つにつなげられます。</div>';
+        return;
+      }
+
+      listEl.innerHTML = "";
+      stockedChunks.forEach((chunk, index) => {
+        const item = document.createElement("div");
+        item.className = "stock-item";
+
+        const previewText = chunk.pairs.map(p => p.left + " / " + p.right).join("\n");
+
+        item.innerHTML = `
+          <div class="stock-item-header">
+            <span class="stock-item-title">${index + 1}. ${escapeHtml(chunk.title)} (${chunk.pairs.length}行)</span>
+            <div class="stock-item-btns">
+              <button type="button" class="small-btn" onclick="moveStock(${index}, -1)" ${index === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" class="small-btn" onclick="moveStock(${index}, 1)" ${index === stockedChunks.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" class="small-btn" onclick="deleteStock(${index})">削除</button>
+            </div>
+          </div>
+          <div class="stock-item-preview">${escapeHtml(previewText)}</div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function moveStock(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= stockedChunks.length) return;
+      const temp = stockedChunks[index];
+      stockedChunks[index] = stockedChunks[target];
+      stockedChunks[target] = temp;
+      saveStockToStorage();
+      renderStockList();
+    }
+
+    function deleteStock(index) {
+      stockedChunks.splice(index, 1);
+      saveStockToStorage();
+      renderStockList();
+      setStatus("ストックから1件削除しました");
+    }
+
+    function clearAllStock() {
+      if (stockedChunks.length === 0) return;
+      stockedChunks = [];
+      saveStockToStorage();
+      renderStockList();
+      setStatus("ストックをすべて消去しました");
+    }
+
+    async function copyCombinedStock() {
+      if (stockedChunks.length === 0) {
+        setStatus("結合するストックがありません");
+        return;
+      }
+
+      const combinedText = stockedChunks.map(chunk => {
+        const body = chunk.pairs.map(p => p.left + "\n" + p.right).join("\n\n");
+        return "【" + chunk.title + "】\n" + body;
+      }).join("\n\n--------------------\n\n");
+
+      try {
+        await navigator.clipboard.writeText(combinedText);
+        setStatus("全" + stockedChunks.length + "件を結合してコピーしました！");
+      } catch (e) {
+        setStatus("コピーに失敗しました");
+      }
+    }
+
+    function loadCombinedToView() {
+      if (stockedChunks.length === 0) {
+        setStatus("表示するストックがありません");
+        return;
+      }
+
+      const list = document.getElementById("lineList");
+      list.innerHTML = "";
+      const enableWordClick = getLangPair() === "en|ja";
+
+      stockedChunks.forEach((chunk, idx) => {
+        if (idx > 0) {
+          const empty = document.createElement("div");
+          empty.className = "line-row empty-line";
+          list.appendChild(empty);
+        }
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "line-row";
+        headerRow.style.backgroundColor = "rgba(56, 189, 248, 0.08)";
+        headerRow.innerHTML = `<div style="color: var(--accent); font-weight: 700;">【${escapeHtml(chunk.title)}】</div><div style="color: var(--muted); font-size: 0.85rem;">保存済みブロック</div>`;
+        list.appendChild(headerRow);
+
+        chunk.pairs.forEach(p => {
+          const row = document.createElement("div");
+          row.className = "line-row";
+
+          const enDiv = document.createElement("div");
+          enDiv.className = "en-text";
+          buildClickableLine(p.left, enDiv, enableWordClick);
+
+          const jaDiv = document.createElement("div");
+          jaDiv.className = "ja-text";
+          jaDiv.textContent = p.right;
+
+          row.appendChild(enDiv);
+          row.appendChild(jaDiv);
+          list.appendChild(row);
+        });
+      });
+
+      setStatus("ストックした" + stockedChunks.length + "件を結合表示しました");
+    }
+
+    // --- メモ保存・消去 ---
+    function saveMemo() {
+      const val = document.getElementById("memoArea").value;
+      localStorage.setItem(MEMO_STORAGE_KEY, val);
+      document.getElementById("memoStatus").textContent = "保存済み";
+    }
+
+    function clearMemo() {
+      document.getElementById("memoArea").value = "";
+      localStorage.removeItem(MEMO_STORAGE_KEY);
+      document.getElementById("memoStatus").textContent = "メモを消去しました";
+    }
+
+    async function fetchTranslation(text, pair = getLangPair()) {
+      const trimmed = text.trim();
+      if (!trimmed) return "";
+      const cacheKey = pair + "::" + trimmed;
+      if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+
+      const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(trimmed) + "&langpair=" + encodeURIComponent(pair);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("API Error");
+      const data = await res.json();
+      const result = (data && data.responseData && data.responseData.translatedText) || "(翻訳不可)";
+      translationCache.set(cacheKey, result);
+      return result;
+    }
+
+    function buildClickableLine(line, container, enableWordClick) {
+      if (!enableWordClick) {
+        container.textContent = line;
+        return;
+      }
+      const parts = line.split(/([A-Za-z]+(?:['’-][A-Za-z]+)*)/g);
+      parts.forEach(part => {
+        if (/^[A-Za-z]+(?:['’-][A-Za-z]+)*$/.test(part)) {
+          const span = document.createElement("span");
+          span.className = "word-token";
+          span.textContent = part;
+          span.onclick = function() { lookupWord(part, span); };
+          container.appendChild(span);
+        } else {
+          container.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
+    async function lookupWord(rawWord, el) {
+      document.querySelectorAll(".word-token.active").forEach(x => x.classList.remove("active"));
+      el.classList.add("active");
+
+      const dictBox = document.getElementById("dictContent");
+      const cleanWord = rawWord.toLowerCase().replace(/^['’]+|['’]+$/g, "");
+      dictBox.innerHTML = '<div class="placeholder-msg">「' + escapeHtml(rawWord) + '」を検索中...</div>';
+
+      if (dictCache.has(cleanWord)) {
+        showDict(dictCache.get(cleanWord));
+        return;
+      }
+
+      try {
+        const jaMeaning = await fetchTranslation(cleanWord, "en|ja");
+        let phonetic = "";
+        let meanings = [];
+
+        try {
+          const dictRes = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(cleanWord));
+          if (dictRes.ok) {
+            const dictJson = await dictRes.json();
+            const entry = dictJson[0];
+            phonetic = entry.phonetic || (entry.phonetics && entry.phonetics.find(p => p.text) && entry.phonetics.find(p => p.text).text) || "";
+            meanings = (entry.meanings || []).slice(0, 3).map(m => ({
+              pos: m.partOfSpeech,
+              defs: m.definitions.slice(0, 2).map(d => d.definition)
+            }));
+          }
+        } catch (e) {}
+
+        const info = { rawWord, jaMeaning, phonetic, meanings };
+        dictCache.set(cleanWord, info);
+        showDict(info);
+      } catch (e) {
+        dictBox.innerHTML = '<div class="placeholder-msg">取得に失敗しました</div>';
+      }
+    }
+
+    function showDict(info) {
+      let html = '<div class="dict-word">' + escapeHtml(info.rawWord) + '</div>';
+      html += '<div class="dict-phonetic">' + escapeHtml(info.phonetic) + '</div>';
+      html += '<div class="dict-ja-meaning">' + escapeHtml(info.jaMeaning) + '</div>';
+
+      if (info.meanings.length > 0) {
+        info.meanings.forEach(m => {
+          html += '<div class="dict-section-title">' + escapeHtml(m.pos) + '</div>';
+          m.defs.forEach(d => {
+            html += '<div class="dict-def">• ' + escapeHtml(d) + '</div>';
+          });
+        });
+      } else {
+        html += '<div class="dict-def" style="color: var(--muted);">英英辞典の追加定義なし（固有名詞・短縮形など）</div>';
+      }
+      document.getElementById("dictContent").innerHTML = html;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function startTranslate() {
+      const textarea = document.getElementById("sourceText");
+      const list = document.getElementById("lineList");
+      const btn = document.getElementById("translateBtn");
+      const pair = getLangPair();
+      const text = textarea.value;
+
+      if (!text.trim()) {
+        setStatus("テキストを入力してください");
+        return;
+      }
+
+      const lines = text.split(/\r?\n/);
+      list.innerHTML = "";
+      btn.disabled = true;
+      setStatus("翻訳中...");
+
+      const tasks = [];
+      const enableWordClick = pair === "en|ja";
+
+      lines.forEach(line => {
+        if (!line.trim()) {
+          const empty = document.createElement("div");
+          empty.className = "line-row empty-line";
+          list.appendChild(empty);
+          return;
+        }
+
+        const row = document.createElement("div");
+        row.className = "line-row";
+
+        const enDiv = document.createElement("div");
+        enDiv.className = "en-text";
+        buildClickableLine(line, enDiv, enableWordClick);
+
+        const jaDiv = document.createElement("div");
+        jaDiv.className = "ja-text loading";
+        jaDiv.textContent = "翻訳中...";
+
+        row.appendChild(enDiv);
+        row.appendChild(jaDiv);
+        list.appendChild(row);
+
+        tasks.push({ line, jaDiv });
+      });
+
+      let done = 0;
+      for (const t of tasks) {
+        try {
+          const translated = await fetchTranslation(t.line, pair);
+          t.jaDiv.textContent = translated;
+          t.jaDiv.classList.remove("loading");
+        } catch (e) {
+          t.jaDiv.textContent = "エラー：翻訳できませんでした";
+          t.jaDiv.classList.remove("loading");
+        }
+        done++;
+        setStatus("翻訳中... (" + done + " / " + tasks.length + " 行)");
+      }
+
+      btn.disabled = false;
+      setStatus("完了 (" + tasks.length + " 行)");
+    }
+  </script>
+</body>
+</html>
